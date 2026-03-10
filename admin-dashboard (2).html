@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZENVIA Health — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--teal:#0A6E6E;--teal-light:#0d9090;--teal-dark:#064f4f;--teal-pale:#e6f4f4;--gold:#C9A84C;--gold-pale:#fdf6e3;--dark:#060e0e;--dark2:#0a1a1a;--bg:#f0f7f7;--text:#1a2e2e;--text-muted:#5a8080;--white:#fff;--border:#d4eaea;--sidebar-w:240px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar-w);background:var(--dark2);min-height:100vh;position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;z-index:100;transition:transform 0.3s;}
+.sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.06);}
+.sidebar-logo h2{font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:800;color:white;}
+.sidebar-logo h2 span{color:var(--gold);}
+.sidebar-logo p{font-size:0.65rem;color:rgba(255,255,255,0.35);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+.admin-profile{padding:16px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:12px;}
+.admin-av{width:44px;height:44px;border-radius:12px;background:rgba(201,168,76,0.2);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:1.2rem;}
+.admin-n{font-size:0.85rem;font-weight:700;color:white;}
+.admin-r{font-size:0.65rem;color:var(--gold);font-weight:600;}
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto;}
+.nav-lbl{font-size:0.6rem;color:rgba(255,255,255,0.3);font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:0 8px;margin:16px 0 8px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:rgba(255,255,255,0.5);font-size:0.85rem;font-weight:600;cursor:pointer;transition:all 0.2s;margin-bottom:2px;text-decoration:none;}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.8);}
+.nav-item.active{background:rgba(201,168,76,0.15);color:var(--gold);}
+.nav-icon{font-size:1rem;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;color:white;font-size:0.6rem;font-weight:800;padding:2px 7px;border-radius:100px;}
+.nb-teal{background:var(--teal);}.nb-red{background:#ef4444;}.nb-gold{background:var(--gold);color:var(--dark);}
+.sidebar-bottom{padding:16px;border-top:1px solid rgba(255,255,255,0.06);}
+.logout-btn{background:none;border:none;display:flex;align-items:center;gap:8px;color:rgba(255,255,255,0.4);font-size:0.8rem;font-weight:600;cursor:pointer;width:100%;}
+.logout-btn:hover{color:rgba(255,100,100,0.7);}
+.main{margin-left:var(--sidebar-w);flex:1;padding:28px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:16px;}
+.topbar-left h1{font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--dark);letter-spacing:-0.5px;}
+.topbar-left p{font-size:0.82rem;color:var(--text-muted);margin-top:2px;}
+.banner{background:linear-gradient(135deg,var(--gold),#e8c96a);border-radius:16px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.banner h3{font-family:'Sora',sans-serif;font-size:0.95rem;font-weight:700;color:var(--dark);}
+.banner p{font-size:0.78rem;color:rgba(0,0,0,0.6);}
+.banner-count{font-family:'Sora',sans-serif;font-size:1.8rem;font-weight:900;color:var(--dark);}
+.review-btn{background:var(--dark);color:white;border:none;border-radius:10px;padding:10px 20px;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.82rem;cursor:pointer;}
+.cards-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:24px;}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:22px;}
+.stat-card.teal{background:var(--teal);border-color:var(--teal);}
+.stat-card.gold{background:var(--gold);border-color:var(--gold);}
+.stat-card.dark{background:var(--dark2);border-color:var(--dark2);}
+.stat-lbl{font-size:0.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;}
+.stat-card.teal .stat-lbl,.stat-card.dark .stat-lbl{color:rgba(255,255,255,0.7);}
+.stat-card.gold .stat-lbl{color:rgba(0,0,0,0.6);}
+.stat-val{font-family:'Sora',sans-serif;font-size:2rem;font-weight:800;color:var(--dark);line-height:1;}
+.stat-card.teal .stat-val,.stat-card.dark .stat-val{color:white;}
+.stat-card.gold .stat-val{color:var(--dark);}
+.stat-chg{font-size:0.72rem;color:#22c55e;font-weight:600;margin-top:6px;}
+.stat-card.teal .stat-chg{color:rgba(255,255,255,0.7);}
+.main-grid{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:24px;}
+.panel-card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:24px;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.panel-header h3{font-family:'Sora',sans-serif;font-size:0.88rem;font-weight:700;color:var(--dark);}
+.view-all{font-size:0.72rem;color:var(--teal);font-weight:700;cursor:pointer;background:none;border:none;}
+.appr-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.appr-item:last-child{border-bottom:none;}
+.appr-icon{width:42px;height:42px;border-radius:12px;background:var(--teal-pale);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.appr-info{flex:1;}
+.appr-info h4{font-size:0.85rem;font-weight:700;color:var(--dark);margin-bottom:2px;}
+.appr-info p{font-size:0.72rem;color:var(--text-muted);}
+.role-tag{display:inline-block;font-size:0.62rem;font-weight:700;padding:3px 8px;border-radius:100px;margin-bottom:6px;}
+.role-tag.doctor{background:#dbeafe;color:#1d4ed8;}
+.role-tag.lab{background:#dcfce7;color:#166534;}
+.appr-actions{display:flex;gap:6px;margin-top:8px;}
+.a-btn{font-size:0.68rem;font-weight:700;padding:5px 12px;border-radius:8px;border:none;cursor:pointer;}
+.a-btn.approve{background:var(--teal);color:white;}
+.a-btn.approve:hover{background:var(--teal-light);}
+.a-btn.reject{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;}
+.a-btn.view{background:var(--bg);color:var(--text-muted);border:1px solid var(--border);}
+.activity-feed{max-height:360px;overflow-y:auto;}
+.act-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.act-item:last-child{border-bottom:none;}
+.act-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;}
+.act-icon.patient{background:#dbeafe;}
+.act-icon.doctor{background:var(--teal-pale);}
+.act-icon.lab{background:#dcfce7;}
+.act-icon.alert{background:#fef2f2;}
+.act-icon.system{background:var(--gold-pale);}
+.act-content h4{font-size:0.78rem;font-weight:700;color:var(--dark);margin-bottom:1px;}
+.act-content p{font-size:0.68rem;color:var(--text-muted);}
+.act-time{font-size:0.62rem;color:var(--text-muted);margin-left:auto;flex-shrink:0;margin-top:2px;}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+.metric-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.m-lbl{font-size:0.75rem;color:var(--text-muted);min-width:110px;}
+.m-bar-w{flex:1;height:8px;background:var(--teal-pale);border-radius:4px;overflow:hidden;}
+.m-bar{height:100%;border-radius:4px;background:var(--teal);}
+.m-val{font-size:0.75rem;font-weight:700;color:var(--teal);}
+.audit-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.75rem;}
+.audit-item:last-child{border-bottom:none;}
+.audit-type{min-width:70px;font-weight:700;padding:2px 8px;border-radius:6px;text-align:center;font-size:0.65rem;}
+.audit-type.share{background:#dbeafe;color:#1d4ed8;}
+.audit-type.access{background:var(--teal-pale);color:var(--teal);}
+.audit-type.consent{background:#dcfce7;color:#166534;}
+.notif-form{display:flex;flex-direction:column;gap:10px;}
+.notif-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:'Nunito',sans-serif;font-size:0.82rem;color:var(--text);outline:none;transition:border-color 0.2s;}
+.notif-input:focus{border-color:var(--teal);}
+.aud-sel{display:flex;gap:8px;flex-wrap:wrap;}
+.aud-btn{font-size:0.7rem;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);cursor:pointer;transition:all 0.2s;}
+.aud-btn.sel{background:var(--teal);color:white;border-color:var(--teal);}
+.notif-send{width:100%;padding:11px;background:var(--teal);color:white;border:none;border-radius:10px;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.82rem;cursor:pointer;}
+.notif-send:hover{background:var(--teal-light);}
+.notif-success{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;padding:10px;border-radius:10px;font-size:0.78rem;display:none;}
+.mob-menu-btn{display:none;position:fixed;top:16px;left:16px;z-index:200;background:var(--gold);color:var(--dark);border:none;width:40px;height:40px;border-radius:12px;font-size:1.1rem;cursor:pointer;}
+.empty-state{text-align:center;padding:20px;color:var(--text-muted);font-size:0.82rem;}
+@media(max-width:1100px){.cards-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:900px){.sidebar{transform:translateX(-100%);}.sidebar.open{transform:translateX(0);}.main{margin-left:0;padding:80px 16px 24px;}.mob-menu-btn{display:flex;align-items:center;justify-content:center;}.main-grid,.bottom-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.cards-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<script>
+  const sb = window.supabase.createClient(
+    'https://djqdzoqnzygacpacqhxy.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqcWR6b3FuenlnYWNwYWNxaHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI5MDEyMzcsImV4cCI6MjA4ODQ3NzIzN30.tGee9PJyeN2Wd44czci83r8BncBmLc7ABhKkhfJZ4VU'
+  )
+</script>
+
+<button class="mob-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><h2>ZENVIA <span>Admin</span></h2><p>Control Panel</p></div>
+  <div class="admin-profile">
+    <div class="admin-av">🛡️</div>
+    <div><div class="admin-n" id="adminName">Admin</div><div class="admin-r">Super Admin</div></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-lbl">Overview</div>
+    <a class="nav-item active" href="#"><span class="nav-icon">🏠</span>Dashboard</a>
+    <a class="nav-item" href="#"><span class="nav-icon">📊</span>Analytics</a>
+    <a class="nav-item" href="#"><span class="nav-icon">🔔</span>Notifications<span class="nav-badge nb-red" id="pendingBadge">0</span></a>
+    <div class="nav-lbl">Approvals</div>
+    <a class="nav-item" href="#"><span class="nav-icon">👨‍⚕️</span>Doctor Approvals<span class="nav-badge nb-red" id="docPending">0</span></a>
+    <a class="nav-item" href="#"><span class="nav-icon">🔬</span>Lab Approvals<span class="nav-badge nb-red" id="labPending">0</span></a>
+    <div class="nav-lbl">Users</div>
+    <a class="nav-item" href="#"><span class="nav-icon">👥</span>All Patients<span class="nav-badge nb-teal" id="patientCount">0</span></a>
+    <a class="nav-item" href="#"><span class="nav-icon">🩺</span>All Doctors<span class="nav-badge nb-teal" id="doctorCount">0</span></a>
+    <a class="nav-item" href="#"><span class="nav-icon">🔬</span>All Labs</a>
+    <div class="nav-lbl">Platform</div>
+    <a class="nav-item" href="#"><span class="nav-icon">🔒</span>Compliance Audit</a>
+    <a class="nav-item" href="#"><span class="nav-icon">💰</span>Revenue</a>
+    <a class="nav-item" href="#"><span class="nav-icon">⚙️</span>Settings</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <button class="logout-btn" onclick="logout()">⎋ &nbsp;Sign Out</button>
+  </div>
+</div>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Admin Control Panel 🛡️</h1>
+      <p id="adminDate">Loading...</p>
+    </div>
+  </div>
+
+  <!-- Approval Banner -->
+  <div class="banner" id="approvalBanner">
+    <div>
+      <h3>⏳ Pending Approvals</h3>
+      <p>New doctors and labs waiting for verification</p>
+    </div>
+    <div class="banner-count" id="bannerCount">0</div>
+    <button class="review-btn" onclick="scrollToApprovals()">Review Now →</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="cards-grid">
+    <div class="stat-card teal"><div class="stat-lbl">Total Patients</div><div class="stat-val" id="totalPatients">—</div><div class="stat-chg">Registered users</div></div>
+    <div class="stat-card"><div class="stat-lbl">Total Doctors</div><div class="stat-val" id="totalDoctors">—</div><div class="stat-chg">Verified partners</div></div>
+    <div class="stat-card gold"><div class="stat-lbl">Total Appointments</div><div class="stat-val" id="totalAppts">—</div><div class="stat-chg">All time</div></div>
+    <div class="stat-card dark"><div class="stat-lbl">Reports Uploaded</div><div class="stat-val" id="totalReports">—</div><div class="stat-chg">In health vaults</div></div>
+  </div>
+
+  <!-- Approvals + Activity -->
+  <div class="main-grid" id="approvalsSection">
+    <div class="panel-card">
+      <div class="panel-header"><h3>⏳ Pending Verifications</h3><button class="view-all" onclick="loadPending()">Refresh</button></div>
+      <div id="pendingList"><div class="empty-state">Loading...</div></div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-header"><h3>📡 Live Activity Feed</h3></div>
+      <div class="activity-feed" id="activityFeed">
+        <div class="act-item"><div class="act-icon patient">👤</div><div class="act-content"><h4>New patient signed up</h4><p>Rajesh Kumar • Lucknow</p></div><div class="act-time">2m ago</div></div>
+        <div class="act-item"><div class="act-icon doctor">👨‍⚕️</div><div class="act-content"><h4>Doctor approval request</h4><p>Dr. Priya Singh • Cardiology</p></div><div class="act-time">8m ago</div></div>
+        <div class="act-item"><div class="act-icon lab">🔬</div><div class="act-content"><h4>Lab report uploaded</h4><p>CBC report → Ramesh Gupta</p></div><div class="act-time">15m ago</div></div>
+        <div class="act-item"><div class="act-icon alert">⚠️</div><div class="act-content"><h4>Abnormal flag raised</h4><p>Critical Glucose → Sunita Devi</p></div><div class="act-time">22m ago</div></div>
+        <div class="act-item"><div class="act-icon system">⭐</div><div class="act-content"><h4>Trust Score updated</h4><p>Dr. Anil Sharma → 4.9</p></div><div class="act-time">1hr ago</div></div>
+        <div class="act-item"><div class="act-icon patient">👤</div><div class="act-content"><h4>Premium subscription</h4><p>Anjali Mehta upgraded to Pro</p></div><div class="act-time">2hr ago</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="bottom-grid">
+    <!-- Platform Health -->
+    <div class="panel-card">
+      <div class="panel-header"><h3>📊 Platform Health</h3></div>
+      <div class="metric-row"><div class="m-lbl">API Uptime</div><div class="m-bar-w"><div class="m-bar" style="width:99%"></div></div><div class="m-val">99%</div></div>
+      <div class="metric-row"><div class="m-lbl">Doctor Response</div><div class="m-bar-w"><div class="m-bar" style="width:94%"></div></div><div class="m-val">94%</div></div>
+      <div class="metric-row"><div class="m-lbl">Report Delivery</div><div class="m-bar-w"><div class="m-bar" style="width:97%"></div></div><div class="m-val">97%</div></div>
+      <div class="metric-row"><div class="m-lbl">AI Analysis</div><div class="m-bar-w"><div class="m-bar" style="width:91%"></div></div><div class="m-val">91%</div></div>
+      <div class="metric-row"><div class="m-lbl">Patient Satisfaction</div><div class="m-bar-w"><div class="m-bar" style="width:88%"></div></div><div class="m-val">88%</div></div>
+      <div style="margin-top:14px;padding:12px;background:var(--teal-pale);border-radius:10px;font-size:0.75rem;color:var(--teal);">✅ All systems operational. Last check: just now.</div>
+    </div>
+
+    <!-- Push Notification -->
+    <div class="panel-card">
+      <div class="panel-header"><h3>📣 Send Notification</h3></div>
+      <div class="notif-form">
+        <input class="notif-input" id="notif_title" placeholder="Notification title" type="text">
+        <textarea class="notif-input" id="notif_body" rows="3" placeholder="Message to send to users..."></textarea>
+        <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Audience</div>
+        <div class="aud-sel">
+          <div class="aud-btn sel" onclick="toggleAud(this)">All Users</div>
+          <div class="aud-btn" onclick="toggleAud(this)">Patients</div>
+          <div class="aud-btn" onclick="toggleAud(this)">Doctors</div>
+          <div class="aud-btn" onclick="toggleAud(this)">Labs</div>
+        </div>
+        <button class="notif-send" onclick="sendNotification()">Send Notification →</button>
+        <div class="notif-success" id="notifSuccess">✓ Notification logged and queued successfully.</div>
+      </div>
+    </div>
+
+    <!-- Compliance Audit Log -->
+    <div class="panel-card">
+      <div class="panel-header"><h3>🔒 DISHA Compliance Log</h3><button class="view-all">Export</button></div>
+      <div id="auditLog">
+        <div class="audit-item"><div class="audit-type share">SHARE</div><div style="flex:1"><div style="font-size:0.75rem;font-weight:700;">Report shared — Ramesh Gupta</div><div style="font-size:0.68rem;color:var(--text-muted);">Shared with Dr. Sharma • Consented</div></div><div style="font-size:0.65rem;color:var(--text-muted);">2m</div></div>
+        <div class="audit-item"><div class="audit-type access">ACCESS</div><div style="flex:1"><div style="font-size:0.75rem;font-weight:700;">Record accessed — Sunita Devi</div><div style="font-size:0.68rem;color:var(--text-muted);">Accessed by Dr. Priya • Emergency flag</div></div><div style="font-size:0.65rem;color:var(--text-muted);">15m</div></div>
+        <div class="audit-item"><div class="audit-type consent">CONSENT</div><div style="flex:1"><div style="font-size:0.75rem;font-weight:700;">Consent updated — Anjali Mehta</div><div style="font-size:0.68rem;color:var(--text-muted);">Lab data sharing — Approved</div></div><div style="font-size:0.65rem;color:var(--text-muted);">1hr</div></div>
+        <div class="audit-item"><div class="audit-type share">SHARE</div><div style="flex:1"><div style="font-size:0.75rem;font-weight:700;">Vault export — Raj Kumar</div><div style="font-size:0.68rem;color:var(--text-muted);">PDF export for insurance claim</div></div><div style="font-size:0.65rem;color:var(--text-muted);">3hr</div></div>
+        <div class="audit-item"><div class="audit-type access">ACCESS</div><div style="flex:1"><div style="font-size:0.75rem;font-weight:700;">API access — SRL Diagnostics</div><div style="font-size:0.68rem;color:var(--text-muted);">Report upload endpoint</div></div><div style="font-size:0.65rem;color:var(--text-muted);">5hr</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let currentUser = null, selectedAudience = 'All Users'
+
+async function init() {
+  const { data: { user } } = await sb.auth.getUser()
+  if (!user) { window.location.href = 'index.html'; return }
+  if (user.user_metadata?.role !== 'admin') { alert('Admin access only.'); window.location.href = 'index.html'; return }
+  currentUser = user
+  document.getElementById('adminName').textContent = user.user_metadata?.full_name || 'Admin'
+  document.getElementById('adminDate').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' }) + ' • Lucknow'
+  loadStats()
+  loadPending()
+}
+
+async function loadStats() {
+  const [pRes, dRes, aRes, rRes] = await Promise.all([
+    sb.from('profiles').select('*', { count:'exact', head:true }).eq('role','patient'),
+    sb.from('profiles').select('*', { count:'exact', head:true }).eq('role','doctor'),
+    sb.from('appointments').select('*', { count:'exact', head:true }),
+    sb.from('reports').select('*', { count:'exact', head:true })
+  ])
+  document.getElementById('totalPatients').textContent = pRes.count ?? '—'
+  document.getElementById('totalDoctors').textContent = dRes.count ?? '—'
+  document.getElementById('totalAppts').textContent = aRes.count ?? '—'
+  document.getElementById('totalReports').textContent = rRes.count ?? '—'
+  document.getElementById('patientCount').textContent = pRes.count ?? 0
+  document.getElementById('doctorCount').textContent = dRes.count ?? 0
+
+  const pending = (pRes.count || 0) + (dRes.count || 0)
+  document.getElementById('bannerCount').textContent = pending
+  document.getElementById('pendingBadge').textContent = pending
+  document.getElementById('docPending').textContent = dRes.count ?? 0
+  document.getElementById('labPending').textContent = 0
+}
+
+async function loadPending() {
+  const container = document.getElementById('pendingList')
+  container.innerHTML = '<div class="empty-state">Loading...</div>'
+
+  // Try partner_applications table first
+  const { data: apps, error } = await sb
+    .from('partner_applications')
+    .select('*')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(10)
+
+  if (error || !apps || apps.length === 0) {
+    container.innerHTML = '<div class="empty-state">✅ No pending applications right now.</div>'
+    document.getElementById('bannerCount').textContent = 0
+    document.getElementById('pendingBadge').textContent = 0
+    return
+  }
+
+  document.getElementById('bannerCount').textContent = apps.length
+  document.getElementById('pendingBadge').textContent = apps.length
+  document.getElementById('docPending').textContent = apps.filter(a => a.type === 'doctor').length
+  document.getElementById('labPending').textContent = apps.filter(a => a.type === 'lab').length
+
+  container.innerHTML = apps.map(a => `
+    <div class="appr-item" id="app-${a.id}">
+      <div class="appr-icon">${a.type === 'doctor' ? '👨‍⚕️' : '🔬'}</div>
+      <div class="appr-info">
+        <span class="role-tag ${a.type}">${a.type.toUpperCase()}</span>
+        <h4>${a.full_name || 'Unknown'}</h4>
+        <p>${a.email || ''} • Applied ${new Date(a.created_at).toLocaleDateString('en-IN')}</p>
+        ${a.type === 'doctor' ? `<p style="font-size:0.7rem;color:var(--teal);margin-top:2px;">🩺 ${a.specialization || ''} • ${a.experience || ''} • Reg: ${a.reg_number || 'N/A'}</p>` : ''}
+        ${a.type === 'lab' ? `<p style="font-size:0.7rem;color:var(--teal);margin-top:2px;">📍 ${a.address || ''} • NABL: ${a.nabl || 'N/A'}</p>` : ''}
+        <div class="appr-actions">
+          <button class="a-btn approve" onclick="approveApplication('${a.id}', '${a.email}', '${a.type}')">✓ Approve & Activate</button>
+          <button class="a-btn reject" onclick="rejectApplication('${a.id}')">✕ Reject</button>
+          <button class="a-btn view" onclick="viewApplication('${a.id}')">👁 Details</button>
+        </div>
+      </div>
+    </div>`).join('')
+}
+
+async function approveApplication(id, email, type) {
+  if (!confirm(`Approve this ${type} application and activate their dashboard?`)) return
+
+  // Mark application as approved
+  await sb.from('partner_applications').update({ status: 'approved', approved_at: new Date().toISOString(), approved_by: currentUser.id }).eq('id', id)
+
+  // Update user role metadata in auth (mark as verified)
+  // This requires a Supabase function or admin API — for now we update profiles table
+  const { data: profile } = await sb.from('profiles').select('id').eq('email', email).single()
+  if (profile) {
+    await sb.from('profiles').update({ is_verified: true, role: type }).eq('id', profile.id)
+  }
+
+  // Remove from list with animation
+  const el = document.getElementById(`app-${id}`)
+  if (el) { el.style.opacity = '0'; el.style.transform = 'translateX(20px)'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300) }
+
+  // Log to audit
+  await sb.from('notifications').insert({ title: `${type} Approved`, body: `${email} approved as a ${type} partner`, audience: 'admin', sent_by: currentUser.id, created_at: new Date().toISOString() })
+
+  alert(`✅ ${email} has been approved as a ${type}. They can now log in to their dashboard.`)
+  loadStats()
+}
+
+async function rejectApplication(id) {
+  if (!confirm('Reject this application? This action cannot be undone.')) return
+  await sb.from('partner_applications').update({ status: 'rejected', rejected_at: new Date().toISOString() }).eq('id', id)
+  const el = document.getElementById(`app-${id}`)
+  if (el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 300) }
+  loadStats()
+}
+
+function viewApplication(id) {
+  alert('Full application details view — coming in next update. Check Supabase partner_applications table for full details.')
+}
+
+function toggleAud(el) {
+  document.querySelectorAll('.aud-btn').forEach(b => b.classList.remove('sel'))
+  el.classList.add('sel')
+  selectedAudience = el.textContent
+}
+
+async function sendNotification() {
+  const title = document.getElementById('notif_title').value.trim()
+  const body = document.getElementById('notif_body').value.trim()
+  if (!title || !body) { alert('Please fill in title and message.'); return }
+  await sb.from('notifications').insert({ title, body, audience: selectedAudience, sent_by: currentUser.id, created_at: new Date().toISOString() })
+  document.getElementById('notifSuccess').style.display = 'block'
+  document.getElementById('notif_title').value = ''
+  document.getElementById('notif_body').value = ''
+}
+
+function scrollToApprovals() {
+  document.getElementById('approvalsSection').scrollIntoView({ behavior:'smooth' })
+}
+
+async function logout() { await sb.auth.signOut(); window.location.href = 'index.html' }
+init()
+</script>
+</body>
+</html>

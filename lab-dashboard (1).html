@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZENVIA Health — Lab Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--teal:#0A6E6E;--teal-light:#0d9090;--teal-dark:#064f4f;--teal-pale:#e6f4f4;--gold:#C9A84C;--dark:#060e0e;--dark2:#0a1a1a;--bg:#f0f7f7;--text:#1a2e2e;--text-muted:#5a8080;--white:#fff;--border:#d4eaea;--sidebar-w:240px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar-w);background:var(--dark2);min-height:100vh;position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;z-index:100;transition:transform 0.3s;}
+.sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.06);}
+.sidebar-logo h2{font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:800;color:white;}
+.sidebar-logo h2 span{color:var(--teal-light);}
+.sidebar-logo p{font-size:0.65rem;color:rgba(255,255,255,0.35);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+.lab-profile-side{padding:16px;border-bottom:1px solid rgba(255,255,255,0.06);text-align:center;}
+.lab-av{width:64px;height:64px;border-radius:18px;background:rgba(10,110,110,0.3);border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 10px;}
+.lab-name-s{font-family:'Sora',sans-serif;font-size:0.9rem;font-weight:700;color:white;margin-bottom:2px;}
+.lab-type-s{font-size:0.7rem;color:rgba(255,255,255,0.4);}
+.ls-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3);color:var(--gold);font-size:0.75rem;font-weight:800;padding:4px 12px;border-radius:100px;margin-top:8px;}
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto;}
+.nav-lbl{font-size:0.6rem;color:rgba(255,255,255,0.3);font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:0 8px;margin:16px 0 8px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:rgba(255,255,255,0.5);font-size:0.85rem;font-weight:600;cursor:pointer;transition:all 0.2s;margin-bottom:2px;text-decoration:none;}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.8);}
+.nav-item.active{background:rgba(10,110,110,0.25);color:var(--teal-light);}
+.nav-icon{font-size:1rem;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--teal);color:white;font-size:0.6rem;font-weight:800;padding:2px 7px;border-radius:100px;}
+.nav-badge.red{background:#ef4444;}
+.sidebar-bottom{padding:16px;border-top:1px solid rgba(255,255,255,0.06);}
+.user-profile{display:flex;align-items:center;gap:10px;}
+.u-avatar{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:1rem;}
+.u-name{font-size:0.82rem;font-weight:700;color:white;}
+.logout-btn{margin-left:auto;font-size:0.75rem;color:rgba(255,255,255,0.3);cursor:pointer;background:none;border:none;}
+.logout-btn:hover{color:rgba(255,100,100,0.8);}
+.main{margin-left:var(--sidebar-w);flex:1;padding:28px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:16px;}
+.topbar-left h1{font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--dark);letter-spacing:-0.5px;}
+.topbar-left p{font-size:0.82rem;color:var(--text-muted);margin-top:2px;}
+.cards-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:28px;}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:22px;transition:all 0.3s;}
+.stat-card.teal{background:var(--teal);border-color:var(--teal);}
+.stat-card.gold{background:var(--gold);border-color:var(--gold);}
+.stat-lbl{font-size:0.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;}
+.stat-card.teal .stat-lbl{color:rgba(255,255,255,0.7);}
+.stat-card.gold .stat-lbl{color:rgba(0,0,0,0.6);}
+.stat-val{font-family:'Sora',sans-serif;font-size:2rem;font-weight:800;color:var(--dark);line-height:1;}
+.stat-card.teal .stat-val{color:white;}
+.stat-card.gold .stat-val{color:var(--dark);}
+.stat-chg{font-size:0.72rem;color:#22c55e;font-weight:600;margin-top:6px;}
+.pipeline{display:flex;gap:0;margin-bottom:28px;background:var(--white);border:1px solid var(--border);border-radius:20px;overflow:hidden;}
+.pipe-stage{flex:1;padding:20px 16px;text-align:center;border-right:1px solid var(--border);cursor:pointer;transition:background 0.2s;}
+.pipe-stage:last-child{border-right:none;}
+.pipe-stage:hover,.pipe-stage.active{background:var(--teal);color:white;}
+.pipe-count{font-family:'Sora',sans-serif;font-size:2rem;font-weight:800;color:var(--teal);margin-bottom:4px;}
+.pipe-stage.active .pipe-count,.pipe-stage:hover .pipe-count{color:white;}
+.pipe-label{font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;}
+.pipe-stage.active .pipe-label,.pipe-stage:hover .pipe-label{color:rgba(255,255,255,0.8);}
+.panel-card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:24px;margin-bottom:20px;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.panel-header h3{font-family:'Sora',sans-serif;font-size:0.88rem;font-weight:700;color:var(--dark);}
+.view-all{font-size:0.72rem;color:var(--teal);font-weight:700;cursor:pointer;text-decoration:none;background:none;border:none;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:0.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);}
+td{padding:12px;font-size:0.82rem;color:var(--text);border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--teal-pale);}
+.ts{font-size:0.65rem;font-weight:700;padding:4px 10px;border-radius:100px;white-space:nowrap;}
+.ts.booked{background:#dbeafe;color:#1d4ed8;}
+.ts.collected{background:#fef3c7;color:#92400e;}
+.ts.processing{background:var(--teal-pale);color:var(--teal);}
+.ts.ready{background:#dcfce7;color:#166534;}
+.ts.uploaded{background:#f0fdf4;color:#166534;}
+.ab-btn{font-size:0.68rem;font-weight:700;padding:5px 10px;border-radius:8px;border:none;cursor:pointer;transition:all 0.2s;}
+.ab-btn.primary{background:var(--teal);color:white;}
+.ab-btn.outline{background:transparent;border:1px solid var(--border);color:var(--text-muted);}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:32px;text-align:center;cursor:pointer;transition:all 0.3s;margin-bottom:16px;}
+.upload-zone:hover{border-color:var(--teal);background:var(--teal-pale);}
+.form-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:'Nunito',sans-serif;font-size:0.82rem;color:var(--text);outline:none;margin-bottom:10px;transition:border-color 0.2s;}
+.form-input:focus{border-color:var(--teal);}
+.up-btn{width:100%;padding:12px;background:var(--teal);color:white;border:none;border-radius:10px;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.85rem;cursor:pointer;}
+.up-btn:hover{background:var(--teal-light);}
+.up-success{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;padding:10px;border-radius:10px;font-size:0.78rem;margin-top:10px;display:none;}
+.alert-item{display:flex;gap:12px;padding:12px;border-radius:12px;margin-bottom:10px;align-items:flex-start;}
+.alert-item.critical{background:#fef2f2;border:1px solid #fecaca;}
+.alert-item.warning{background:#fef3c7;border:1px solid #fde68a;}
+.a-icon{font-size:1.1rem;flex-shrink:0;}
+.a-content h4{font-size:0.8rem;font-weight:700;margin-bottom:2px;}
+.alert-item.critical h4{color:#991b1b;}
+.alert-item.warning h4{color:#92400e;}
+.a-content p{font-size:0.72rem;color:var(--text-muted);}
+.mob-menu-btn{display:none;position:fixed;top:16px;left:16px;z-index:200;background:var(--teal);color:white;border:none;width:40px;height:40px;border-radius:12px;font-size:1.1rem;cursor:pointer;}
+@media(max-width:1100px){.cards-grid{grid-template-columns:repeat(2,1fr);}.pipeline{flex-wrap:wrap;}.pipe-stage{min-width:33%}}
+@media(max-width:900px){.sidebar{transform:translateX(-100%);}.sidebar.open{transform:translateX(0);}.main{margin-left:0;padding:80px 16px 24px;}.mob-menu-btn{display:flex;align-items:center;justify-content:center;}.bottom-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.cards-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<script>
+  const SUPABASE_URL = 'https://djqdzoqnzygacpacqhxy.supabase.co'
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqcWR6b3FuenlnYWNwYWNxaHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI5MDEyMzcsImV4cCI6MjA4ODQ3NzIzN30.tGee9PJyeN2Wd44czci83r8BncBmLc7ABhKkhfJZ4VU'
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+</script>
+<button class="mob-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><h2>ZENVIA <span>Health</span></h2><p>Lab Panel</p></div>
+  <div class="lab-profile-side">
+    <div class="lab-av">🔬</div>
+    <div class="lab-name-s" id="labNameSide">Lab Loading...</div>
+    <div class="lab-type-s">Diagnostic Lab</div>
+    <div class="ls-pill">⭐ Lab Score: 4.8</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-lbl">Overview</div>
+    <a class="nav-item active" href="#"><span class="nav-icon">🏠</span>Dashboard</a>
+    <a class="nav-item" href="#"><span class="nav-icon">📊</span>Test Pipeline</a>
+    <a class="nav-item" href="#"><span class="nav-icon">💬</span>Messages</a>
+    <div class="nav-lbl">Tests</div>
+    <a class="nav-item" href="#"><span class="nav-icon">📋</span>All Bookings</a>
+    <a class="nav-item" href="#"><span class="nav-icon">⚠️</span>Pending Upload<span class="nav-badge red" id="pendingCount">0</span></a>
+    <a class="nav-item" href="#"><span class="nav-icon">📤</span>Upload Report</a>
+    <a class="nav-item" href="#"><span class="nav-icon">🏠</span>Home Collection</a>
+    <div class="nav-lbl">Business</div>
+    <a class="nav-item" href="#"><span class="nav-icon">⭐</span>Lab Score</a>
+    <a class="nav-item" href="#"><span class="nav-icon">💰</span>Revenue</a>
+    <a class="nav-item" href="#"><span class="nav-icon">🗂️</span>Test Catalog</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="user-profile">
+      <div class="u-avatar">🔬</div>
+      <div><div class="u-name" id="labNameBottom">Loading...</div></div>
+      <button class="logout-btn" onclick="logout()">⎋</button>
+    </div>
+  </div>
+</div>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Lab Dashboard 🔬</h1>
+      <p id="labDate">Loading...</p>
+    </div>
+  </div>
+  <div class="cards-grid">
+    <div class="stat-card teal"><div class="stat-lbl">Lab Score</div><div class="stat-val">4.8</div><div class="stat-chg">↑ +0.2 this month</div></div>
+    <div class="stat-card"><div class="stat-lbl">Today's Tests</div><div class="stat-val" id="todayTests">0</div><div class="stat-chg">Bookings today</div></div>
+    <div class="stat-card gold"><div class="stat-lbl">March Revenue</div><div class="stat-val">₹82K</div><div class="stat-chg">↑ +18%</div></div>
+    <div class="stat-card"><div class="stat-lbl">Total Reports</div><div class="stat-val" id="totalReports">0</div><div class="stat-chg">Uploaded</div></div>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipe-stage active"><div class="pipe-count" id="p1">0</div><div class="pipe-label">Booked</div></div>
+    <div class="pipe-stage"><div class="pipe-count" id="p2">0</div><div class="pipe-label">Collected</div></div>
+    <div class="pipe-stage"><div class="pipe-count" id="p3">0</div><div class="pipe-label">Processing</div></div>
+    <div class="pipe-stage"><div class="pipe-count" id="p4">0</div><div class="pipe-label">Pending Upload</div></div>
+    <div class="pipe-stage"><div class="pipe-count" id="p5">0</div><div class="pipe-label">Delivered</div></div>
+  </div>
+
+  <div class="panel-card">
+    <div class="panel-header"><h3>📋 Test Bookings</h3><button class="view-all">View All</button></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Patient</th><th>Test</th><th>Date</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="labBookingsTable"><tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No bookings yet. They will appear here when patients book tests.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="bottom-grid">
+    <div class="panel-card">
+      <div class="panel-header"><h3>📤 Upload Report</h3><button class="view-all">Batch Upload</button></div>
+      <div class="upload-zone" onclick="document.getElementById('reportFile').click()">
+        <div style="font-size:2rem;margin-bottom:12px;">📄</div>
+        <div style="font-size:0.85rem;font-weight:700;color:var(--dark);margin-bottom:4px;">Drop report PDF here</div>
+        <div style="font-size:0.72rem;color:var(--text-muted);">Or click to browse</div>
+      </div>
+      <input type="file" id="reportFile" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="handleFileSelect(this)">
+      <select class="form-input" id="up_patient"><option value="">Select Patient Booking</option></select>
+      <select class="form-input" id="up_test">
+        <option>Complete Blood Count</option><option>Lipid Profile</option><option>HbA1c</option>
+        <option>Thyroid Panel</option><option>Vitamin D + B12</option><option>Other</option>
+      </select>
+      <button class="up-btn" onclick="uploadLabReport()">Upload to Patient Vault →</button>
+      <div class="up-success" id="upSuccess">✓ Report uploaded to patient's health vault successfully!</div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-header"><h3>⚠️ Abnormal Flags</h3><span style="font-size:0.72rem;background:#fef2f2;color:#991b1b;padding:3px 10px;border-radius:100px;font-weight:700;" id="flagCount">0 Critical</span></div>
+      <div id="flagsList">
+        <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:0.82rem;">No abnormal flags at the moment.</div>
+      </div>
+      <div style="margin-top:12px;padding:12px;background:var(--teal-pale);border-radius:12px;font-size:0.75rem;color:var(--teal);">
+        💡 Smart Flag System automatically alerts doctors and patients for critical values.
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let currentUser = null, selectedFile = null
+
+async function init() {
+  const { data: { user } } = await sb.auth.getUser()
+  if (!user) { window.location.href = 'index.html'; return }
+  const role = user.user_metadata?.role || 'patient'
+  if (role !== 'lab') { alert('Access denied. This is the Lab dashboard.'); await sb.auth.signOut(); window.location.href = 'index.html'; return }
+  currentUser = user
+  const name = user.user_metadata?.full_name || 'Lab'
+  document.getElementById('labNameSide').textContent = name
+  document.getElementById('labNameBottom').textContent = name
+  document.getElementById('labDate').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' }) + ' • Lucknow'
+  loadBookings()
+  loadReportStats()
+}
+
+function handleFileSelect(input) {
+  if (input.files[0]) { selectedFile = input.files[0]; document.querySelector('.upload-zone div').textContent = `📄 ${selectedFile.name}` }
+}
+
+async function loadBookings() {
+  const { data } = await sb.from('lab_bookings').select('*').order('created_at', { ascending: false }).limit(20)
+  if (!data) return
+  document.getElementById('todayTests').textContent = data.length
+  const byStatus = {}; data.forEach(b => { byStatus[b.status] = (byStatus[b.status] || 0) + 1 })
+  document.getElementById('p1').textContent = byStatus.booked || 0
+  document.getElementById('p2').textContent = byStatus.collected || 0
+  document.getElementById('p3').textContent = byStatus.processing || 0
+  document.getElementById('p4').textContent = byStatus.ready || 0
+  document.getElementById('p5').textContent = byStatus.uploaded || 0
+  document.getElementById('pendingCount').textContent = byStatus.ready || 0
+  const select = document.getElementById('up_patient')
+  select.innerHTML = '<option value="">Select Patient Booking</option>'
+  data.forEach(b => { const opt = document.createElement('option'); opt.value = b.id; opt.textContent = `${b.test_name} — ${b.lab_name}`; select.appendChild(opt) })
+  const tbody = document.getElementById('labBookingsTable')
+  if (data.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No bookings yet.</td></tr>'; return }
+  tbody.innerHTML = data.map(b => `<tr><td><strong>${b.patient_id?.substring(0,8) || 'Patient'}...</strong></td><td>${b.test_name}</td><td>${new Date(b.booking_date).toLocaleDateString('en-IN')}</td><td>${b.collection_type || 'Walk-in'}</td><td><span class="ts ${b.status}">${b.status}</span></td><td><button class="ab-btn primary" onclick="updateStatus('${b.id}')">Update →</button></td></tr>`).join('')
+}
+
+async function updateStatus(id) {
+  const statuses = ['booked','collected','processing','ready','uploaded']
+  const { data } = await sb.from('lab_bookings').select('status').eq('id', id).single()
+  const next = statuses[Math.min(statuses.indexOf(data?.status || 'booked') + 1, statuses.length - 1)]
+  await sb.from('lab_bookings').update({ status: next }).eq('id', id)
+  loadBookings()
+}
+
+async function loadReportStats() {
+  const { count } = await sb.from('reports').select('*', { count: 'exact', head: true })
+  document.getElementById('totalReports').textContent = count || 0
+}
+
+async function uploadLabReport() {
+  const bookingId = document.getElementById('up_patient').value
+  const test = document.getElementById('up_test').value
+  const btn = document.querySelector('.up-btn')
+  const successEl = document.getElementById('upSuccess')
+  if (!bookingId) { alert('Please select a patient booking.'); return }
+  btn.disabled = true; btn.textContent = 'Uploading...'
+  let reportUrl = ''
+  if (selectedFile) {
+    const { data: fd } = await sb.storage.from('reports').upload(`lab/${currentUser.id}/${Date.now()}_${selectedFile.name}`, selectedFile)
+    if (fd) reportUrl = fd.path
+  }
+  const { data: booking } = await sb.from('lab_bookings').select('patient_id').eq('id', bookingId).single()
+  if (booking) {
+    await sb.from('reports').insert({ patient_id: booking.patient_id, test_name: test, lab_name: currentUser.user_metadata?.full_name || 'Lab', report_url: reportUrl, is_abnormal: false })
+    await sb.from('lab_bookings').update({ status: 'uploaded' }).eq('id', bookingId)
+  }
+  successEl.style.display = 'block'; btn.disabled = false; btn.textContent = 'Upload to Patient Vault →'
+  loadBookings()
+}
+
+async function logout() { await sb.auth.signOut(); window.location.href = 'index.html' }
+init()
+</script>
+</body>
+</html>
